@@ -57,6 +57,7 @@ carries on.
 | Command | What it does |
 | --- | --- |
 | `ghcard create <user\|owner/repo>` | Create a card, or reuse the identical one, and print its links |
+| `ghcard preview <subject> -o preview.png` | Inspect a PNG before publishing. Accepts `--template`, `--palette`, `--design` and `--no-watermark`. Each successful preview uses one daily card unit and creates no public link. |
 | `ghcard list [--all]` | List the cards your account generated |
 | `ghcard delete <id>... [--yes]` | Delete cards; their links stop working |
 | `ghcard design init <template> [-o FILE]` | Write a template's layout as an editable design (no key, no quota) |
@@ -105,8 +106,8 @@ same card and link (`"created": false` on repeats). Running
 README block. Card images show live GitHub data, so there is no need to
 regenerate a card to refresh it.
 
-Every `ghcard create` call counts once against the daily quota (Free 100,
-Pro 5000, reset 00:00 UTC). Failed calls are not counted.
+A successful `ghcard create` or `ghcard preview` uses one daily card unit.
+Run `ghcard usage` for your current limit and reset time. Failed calls are refunded.
 
 ## Scripting and agents
 
@@ -142,7 +143,7 @@ The quickest way to use GitHubCard from an AI agent is the hosted server at
 `ghcard mcp` runs the same tools locally over stdio. It adds `update_readme`
 when started with `--allow-file-writes`, so the agent can edit a README on
 your disk. Tools: `create_card` (template or custom `design`),
-`validate_card` (free dry run), `list_templates`, `list_palettes`,
+`validate_card` (free dry run), `preview_card` (PNG image for visual inspection), `list_templates`, `list_palettes`,
 `list_components`, `get_template_design`, `get_card_design`, `list_cards`,
 `delete_card`, `get_usage`.
 
@@ -182,6 +183,12 @@ Failed tool calls return `isError: true` with the same `code`, `retryable`
 flag and a `hint` the model can act on.
 
 ## Claude Code skill
+
+Install the [GitHubCard skill](https://skills.sh/ghcardhq/skills/githubcard) in your agent:
+
+```sh
+npx skills add https://github.com/ghcardhq/skills --skill githubcard
+```
 
 The `githubcard` skill teaches Claude Code when and how to use `ghcard`. It
 lives in [ghcardhq/skills](https://github.com/ghcardhq/skills):

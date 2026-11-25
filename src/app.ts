@@ -9,7 +9,7 @@ import { Client, DEFAULT_BASE_URL } from './api.js';
 import { resolveConfig, type Resolved } from './config.js';
 import { Exit, Printer, UsageError, type Writer } from './output.js';
 import { login, registerAuth } from './commands/auth.js';
-import { registerCreate, registerDelete, registerList } from './commands/card.js';
+import { registerCreate, registerPreview, registerDelete, registerList } from './commands/card.js';
 import { registerCatalogue } from './commands/catalogue.js';
 import { registerDesign, registerOpen } from './commands/design.js';
 import { registerMcp } from './commands/mcp.js';
@@ -221,6 +221,7 @@ Run 'ghcard <command> --help' for details on a command.`
     });
 
   registerCreate(program, app);
+  registerPreview(program, app);
   registerList(program, app);
   registerDelete(program, app);
   registerOpen(program, app);

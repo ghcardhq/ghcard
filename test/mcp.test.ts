@@ -28,6 +28,14 @@ function errorBody(result: unknown): Record<string, any> {
 }
 
 describe('MCP server', () => {
+  it('returns a PNG content block for preview without publishing', async () => {
+    const data = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/ZQAAAABJRU5ErkJggg==';
+    const { client, api } = await connect({ 'POST /cards/preview': () => ok({ mimeType: 'image/png', data }) });
+    const result = await client.callTool({ name: 'preview_card', arguments: { subject: 'octocat' } });
+    expect(result.content).toEqual([{ type: 'image', mimeType: 'image/png', data }]);
+    expect(api.requests).toHaveLength(1);
+  });
+
   it('reports the GitHubCard logo in serverInfo', async () => {
     const { client } = await connect({});
     expect(client.getServerVersion()?.icons?.map(i => i.src)).toEqual([
@@ -35,7 +43,7 @@ describe('MCP server', () => {
       'https://githubcard.com/brand/githubcard-mark-512.png',
     ]);
   });
-  it('lists the 10 tools; update_readme only with file writes allowed', async () => {
+  it('lists the 11 tools; update_readme only with file writes allowed', async () => {
     const { client } = await connect({});
     const names = (await client.listTools()).tools.map(t => t.name).sort();
     expect(names).toEqual([
@@ -48,6 +56,7 @@ describe('MCP server', () => {
       'list_components',
       'list_palettes',
       'list_templates',
+      'preview_card',
       'validate_card',
     ]);
     const withWrites = await connect({}, { allowFileWrites: true });

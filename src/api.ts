@@ -372,6 +372,16 @@ export class Client {
     return (await this.request<CreatedCard>('POST', '/cards', { body: req, auth: true })).data;
   }
 
+  async previewCard(req: CardRequest): Promise<{ mimeType: 'image/png'; data: string }> {
+    const { data } = await this.request<{ mimeType: string; data: string }>(
+      'POST', '/cards/preview', { body: req, auth: true }
+    );
+    if (data.mimeType !== 'image/png' || typeof data.data !== 'string' || !data.data.startsWith('iVBORw0KGgo')) {
+      throw new ApiError({ code: 'BAD_RESPONSE', message: 'the server returned an invalid PNG preview' });
+    }
+    return { mimeType: 'image/png', data: data.data };
+  }
+
   /** Run every createCard check without rendering, storing, or using quota. */
   async validateCard(req: CardRequest): Promise<ValidatedCard> {
     return (await this.request<ValidatedCard>('POST', '/cards/validate', { body: req, auth: true })).data;

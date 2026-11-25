@@ -26,7 +26,8 @@ Typical flow:
 
 Custom layouts (any hex background, size, font, or adding/removing/moving widgets):
 call get_template_design (free, no quota) or get_card_design to get a design document,
-edit it, check it with validate_card (free), then pass it as create_card's "design"
+edit it, check it with validate_card (free), optionally inspect preview_card (one daily card unit),
+then pass it as create_card's "design"
 instead of template/palette.
 Design document shape:
   artboard: {width, height (px, 100-4000), background: {color: a full CSS background,
@@ -232,6 +233,30 @@ export function createServer(options: ServerOptions): McpServer {
       annotations: { idempotentHint: true, destructiveHint: false, openWorldHint: true },
     },
     guarded(async (input: CardInput) => ({ ...(await c.createCard(cardRequest(input))) }))
+  );
+
+  server.registerTool(
+    'preview_card',
+    {
+      title: 'Preview a card as PNG',
+      description: 'Render a PNG for visual review before publishing. Uses one daily card unit on success. Creates no card or public link.',
+      inputSchema: {
+        subject: cardInput.subject,
+        template: cardInput.template,
+        palette: cardInput.palette,
+        design: cardInput.design,
+        watermark: cardInput.watermark,
+      },
+      annotations: { destructiveHint: false, openWorldHint: true },
+    },
+    async (input: CardInput): Promise<CallToolResult> => {
+      try {
+        const image = await c.previewCard(cardRequest(input));
+        return { content: [{ type: 'image', mimeType: 'image/png', data: image.data }] };
+      } catch (error) {
+        return fail(error);
+      }
+    }
   );
 
   server.registerTool(

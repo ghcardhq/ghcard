@@ -48,6 +48,19 @@ describe('ghcard components', () => {
   });
 });
 
+it('writes the preview PNG and leaves the README untouched', async () => {
+  const data = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/ZQAAAABJRU5ErkJggg==';
+  const api = fakeApi({ 'POST /cards/preview': () => ok({ mimeType: 'image/png', data }) });
+  const out = join(dir, 'preview.png');
+  const r = await cli(['preview', 'octocat/hello-world', '-o', out], { fetch: api.fetch, env });
+  expect(r.code).toBe(0);
+  expect(api.requests.map(request => request.body)).toEqual([
+    { username: 'octocat', type: 'repo', repo: 'hello-world', format: 'png' },
+  ]);
+  expect(await readFile(out)).toEqual(Buffer.from(data, 'base64'));
+  await expect(stat(join(dir, 'README.md'))).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
 describe('ghcard create', () => {
   it('prints one JSON document when piped', async () => {
     const api = fakeApi({ 'POST /cards': () => ok(CREATED) });

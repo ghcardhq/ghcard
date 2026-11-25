@@ -22,6 +22,42 @@ interface CardOptions {
   verbose?: boolean;
 }
 
+type DesignOptions = Pick<CardOptions, 'template' | 'palette' | 'design' | 'watermark' | 'format'>;
+
+async function cardInput(app: App, username: string, repo: string, opts: DesignOptions): Promise<CardRequest> {
+  const req: CardRequest = { username, format: opts.format };
+  if (repo) Object.assign(req, { type: 'repo', repo });
+  if (opts.template) req.template = opts.template;
+  if (opts.palette) req.palette = opts.palette;
+  if (opts.design) {
+    if (opts.template || opts.palette) {
+      throw new UsageError('--design cannot be combined with --template or --palette');
+    }
+    req.design = await readDesign(app, opts.design);
+  }
+  if (!opts.watermark) req.watermark = false;
+  return req;
+}
+
+export function registerPreview(program: Command, app: App): void {
+  program.command('preview')
+    .helpGroup('Cards:')
+    .description('Save a PNG preview without publishing (one daily card unit on success)')
+    .argument('<subject>', 'user or owner/repo')
+    .option('-t, --template <id>', 'layout id')
+    .option('-p, --palette <id>', 'background id')
+    .option('-d, --design <file>', 'design file or "-" for stdin')
+    .option('--no-watermark', 'remove the watermark (Pro)')
+    .requiredOption('-o, --output <file>', 'write the PNG preview to this file')
+    .action(async (subject: string, opts: Omit<DesignOptions, 'format'> & { output: string }) => {
+      const { username, repo } = parseSubjectArg(subject);
+      const request = await cardInput(app, username, repo, { ...opts, format: 'png' });
+      const image = await (await app.authedClient()).previewCard(request);
+      await writeFile(opts.output, Buffer.from(image.data, 'base64'));
+      app.printer.success({ output: opts.output }, w => w.write(`Saved preview to ${opts.output}\n`));
+    });
+}
+
 export function registerCreate(program: Command, app: App): void {
   program
     .command('create')
@@ -63,18 +99,7 @@ Examples:
         throw new UsageError('--embed must be markdown, html, or url');
       }
 
-      const req: CardRequest = { username, format: opts.format };
-      if (repo) Object.assign(req, { type: 'repo', repo });
-      if (opts.template) req.template = opts.template;
-      if (opts.palette) req.palette = opts.palette;
-      if (opts.design) {
-        if (opts.template || opts.palette) {
-          throw new UsageError('--design cannot be combined with --template or --palette');
-        }
-        req.design = await readDesign(app, opts.design);
-      }
-      if (!opts.watermark) req.watermark = false;
-
+      const req = await cardInput(app, username, repo, opts);
       const client = await app.authedClient();
       if (opts.dryRun) {
         const checked = await client.validateCard(req);
